@@ -1,0 +1,32 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "未来的我",
+  "version": "0.1.0",
+  "identifier": "com.caofengnian.futureme",
+  "build": {
+    "frontendDist": "../static"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "未来的我",
+        "url": "http://127.0.0.1:8000",
+        "width": 1280,
+        "height": 880,
+        "minWidth": 960,
+        "minHeight": 640,
+        "center": true,
+        "visible": false
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["app"],
+    "icon": ["icons/icon.icns", "icons/32x32.png", "icons/128x128.png"]
+  }
+}

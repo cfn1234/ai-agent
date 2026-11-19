@@ -1,0 +1,26 @@
+{
+  "name": "orb-brand",
+  "source": "ai-agent 桌面端 app 图标品牌适配（oil-icon style-adaptation 路径 A）",
+  "preamble": "冰青光球 + 白色粒子，浅青蓝渐变 squircle 底，单一焦点，64px Dock 剪影优先",
+  "palette": {
+    "bg_from": "#9CCDEC",
+    "bg_to": "#4A8ABE",
+    "orb_top": "#F6FBFE",
+    "orb_mid": "#C6E6F6",
+    "orb_deep": "#7AB2E0",
+    "orb_rim": "#6CA8D8",
+    "orb_edge": "#6094C0",
+    "bead_ramp": ["#3A74AC", "#96C8EB", "#E6F4FC", "#FAFDFF", "#FFFFFF"]
+  },
+  "cutout": "floodfill",
+  "construction": {
+    "container": "squircle n=5, r=0.46S, 全出血底色",
+    "focus": "单一光球，半径 0.16S-0.22S，居中或近居中",
+    "ring_tilt_deg": -24,
+    "bead_size_at_1024": "3.4-5.8px（512 稿按半幅缩放）",
+    "detail_budget": "每格最多 2 套粒子系统 + 4 颗远处微亮珠",
+    "motif": "发光光球 + 白粒子珠 + 球后 halo；所有方向共享同一副骨架",
+    "readability_gate": "64px 下剪影可读、单一焦点、球缘切割线清晰"
+  },
+  "fits": "AI 陪伴 / 日记应用；冷静、轻盈、有空间感"
+}

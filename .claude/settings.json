@@ -1,0 +1,23 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(node --check static/app.js)",
+      "mcp__chrome-devtools__evaluate_script",
+      "Bash(sqlite3 data/app.db \".tables\")",
+      "Bash(sqlite3 data/app.db \"SELECT version, created_at, substr\\(change_summary,1,40\\) FROM persona_versions ORDER BY version DESC LIMIT 3;\")",
+      "Bash(sqlite3 data/app.db \"SELECT COUNT\\(*\\) || ' 篇日记' FROM journal_entries; SELECT COUNT\\(*\\) || ' 条向量' FROM journal_vec;\")",
+      "Bash(sqlite3 data/app.db \"SELECT key, value FROM meta;\")",
+      "Bash(sqlite3 data/app.db \"SELECT * FROM embeddings_info;\")",
+      "Bash(sqlite3 data/app.db \"SELECT COUNT\\(*\\) FROM embeddings; SELECT COUNT\\(*\\) FROM embeddings_chunks; SELECT length\\(vector\\) FROM embeddings_rowids LIMIT 1;\")",
+      "Bash(sqlite3 data/app.db \"SELECT COUNT\\(*\\) FROM embeddings_vector_chunks00;\")",
+      "Bash(sqlite3 data/app.db \".schema embeddings\")",
+      "Bash(sqlite3 data/app.db \".schema embeddings_vector_chunks00\")",
+      "Bash(sqlite3 data/app.db \"SELECT COUNT\\(*\\) FROM embeddings_chunks; SELECT chunk_id, length\\(chunk\\) FROM embeddings_chunks LIMIT 3;\")",
+      "Bash(sqlite3 data/app.db \"SELECT COUNT\\(*\\) FROM embeddings_auxiliary;\")",
+      "Bash(sqlite3 data/app.db \"SELECT rowid, source_type, source_id FROM embeddings;\")",
+      "Bash(.venv/bin/python -c ' *)",
+      "Bash(sqlite3 data/app.db \"SELECT entry_id, kind FROM extractions WHERE entry_id IN \\(3,4\\);\")",
+      "Bash(sqlite3 data/app.db \"SELECT id, created_at, substr\\(content,1,24\\) FROM journal_entries WHERE id IN \\(3,4\\);\")"
+    ]
+  }
+}
