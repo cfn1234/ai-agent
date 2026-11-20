@@ -20,6 +20,7 @@ static/.backup-dark-theme/
 
 # 设计系统的实机截图证据（可再生，单张 5-7MB，只入库 MASTER.md）
 design-system/**/*.png
+design-system/.verify/
 
 # 系统文件
 .DS_Store
