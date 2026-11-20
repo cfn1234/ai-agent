@@ -43,7 +43,7 @@ def index():
     return FileResponse(STATIC_DIR / "index.html")
 
 
-APP_VERSION = "0.2.0"  # 每次改完代码 bump 这里；状态栏可见，确认更新已生效
+APP_VERSION = "0.3.0"  # 每次改完代码 bump 这里；状态栏可见，确认更新已生效
 
 
 def _status_payload(conn) -> dict:

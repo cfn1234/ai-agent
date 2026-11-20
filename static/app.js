@@ -9,23 +9,25 @@
    ④ v4.8：无球化——删内芯球/外圈光晕，全场只有粒子；核=向心聚集的粒子团，bloom 烧亮
    ⑤ v4.1「收圆」：粒子按视线轴半径渐隐（采样缺口不再啃轮廓）+ 不随自转的外缘光环，
       把轮廓钉成正圆——修「球不够圆」
-   情绪换颜色、转速、湍流、呼吸节奏。参考：virtru.com hero（预渲染视频，我们是实时的） */
+   ⑥ v5「青花」：去夜池去 bloom——NormalBlending 墨粒子直接站纸上。
+      vB 从「亮度」变「墨量」：密处浓墨深芯，疏处淡水边缘；情绪=不同色的墨。
+      蓝图网格上用蓝图的墨画出被观测的生命，黑池不再是显影前提。 */
+
 
 import * as THREE from "three";
-import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
-import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
-import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 
-/* ══════════ 情绪 → 视觉映射表（与 PLAN.md 一一对应）══════════
-   能量色带：亮度/色温对应唤醒度，不是七个孤立颜色 */
+/* ══════════ 情绪 → 视觉映射表（v5.1 青花版，所见即所得）══════════
+   墨的语系：core=浓墨（密度高处显现），glow=淡水（疏处薄涂）。
+   hex 即屏显值（着色器带 colorspace_fragment 输出编码）。
+   行为参数（speed/breathe/turb/...）沿用 v4。 */
 const EMOTIONS = {
-  "平静": { core: "#daf7fe", glow: "#a9c9e4", speed: 0.45, breathe: 0.024, turb: 0.35, tight: 0.75, droop: 0.00, bright: 1.00 }, // 冰青白（参考图实测：辉光#98BAD9→亮芯#DAF7FE）
-  "喜悦": { core: "#fff3c4", glow: "#e09a2e", speed: 1.90, breathe: 0.060, turb: 0.75, tight: 0.95, droop: 0.00, bright: 1.10 },
-  "期待": { core: "#c8ffe6", glow: "#2ba97e", speed: 1.10, breathe: 0.046, turb: 0.55, tight: 0.85, droop: 0.00, bright: 1.05 },
-  "坚定": { core: "#d2f0fb", glow: "#7fa9d0", speed: 0.85, breathe: 0.016, turb: 0.18, tight: 0.30, droop: 0.00, bright: 1.05 }, // 同族深一档，保「稳」的语义
-  "困惑": { core: "#e4dcef", glow: "#7d6f9e", speed: 0.95, breathe: 0.028, turb: 0.95, tight: 0.95, droop: 0.00, bright: 0.85 },
-  "忧伤": { core: "#aebfd2", glow: "#42597a", speed: 0.28, breathe: 0.013, turb: 0.28, tight: 0.85, droop: 0.75, bright: 0.55 },
-  "愤怒": { core: "#ffc2ac", glow: "#c5281a", speed: 2.50, breathe: 0.080, turb: 1.75, tight: 1.05, droop: 0.00, bright: 1.20 },
+  "平静": { core: "#092157", glow: "#95B3D4", speed: 0.45, breathe: 0.024, turb: 0.35, tight: 0.75, droop: 0.00, bright: 1.00 }, // 青花钴蓝（本店的底色）
+  "喜悦": { core: "#6B3A0C", glow: "#CEAA64", speed: 1.90, breathe: 0.060, turb: 0.75, tight: 0.95, droop: 0.00, bright: 1.10 }, // 赭金墨
+  "期待": { core: "#12502E", glow: "#8DC0A3", speed: 1.10, breathe: 0.046, turb: 0.55, tight: 0.85, droop: 0.00, bright: 1.05 }, // 青翠墨
+  "坚定": { core: "#0F2E52", glow: "#6B90B7", speed: 0.85, breathe: 0.016, turb: 0.18, tight: 0.30, droop: 0.00, bright: 1.05 }, // 钢青，饱和深蓝，与忧伤拉开
+  "困惑": { core: "#251F3B", glow: "#A49ABC", speed: 0.95, breathe: 0.028, turb: 0.95, tight: 0.95, droop: 0.00, bright: 0.85 }, // 烟紫墨
+  "忧伤": { core: "#263A55", glow: "#92A1B3", speed: 0.28, breathe: 0.013, turb: 0.28, tight: 0.85, droop: 0.75, bright: 0.55 }, // 黛蓝，灰调浅一档，微沉+淡水化（bright 低=褪成水痕）
+  "愤怒": { core: "#8C1F0C", glow: "#D49580", speed: 2.50, breathe: 0.080, turb: 1.75, tight: 1.05, droop: 0.00, bright: 1.20 }, // 朱砂墨（呼应界面印章语言）
 };
 const DEFAULT_EMOTION = "平静";
 
@@ -33,12 +35,11 @@ const DEFAULT_EMOTION = "平静";
 
 const stage = document.getElementById("stage");
 const canvas = document.getElementById("orb");
-// 双显卡 Mac：显式要独显（Chrome 默认挑核显，UHD 630 扛不动 bloom 管线，全机被拖卡）
+// 双显卡 Mac：显式要独显（v4 时代 UHD 630 扛不动 bloom；v5 已删 bloom，偏好保留兜底）
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
 // 1.5x 而非 2x：粒子是柔光点，1.5x 视觉无损，GPU 少画 44% 像素
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05;
+renderer.toneMapping = THREE.NoToneMapping; // 青花色板所见即所得（v4 的 ACES 经 composer 本就未生效）
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 200);
@@ -69,7 +70,7 @@ function nebulaMaterial(spin) {
     uniforms: shared,
     transparent: true,
     depthWrite: false,
-    blending: THREE.AdditiveBlending,
+    blending: THREE.NormalBlending, // 青花：墨压在纸上（α 合成），不是光加进夜里
     vertexShader: /* glsl */ `
       attribute float aSeed, aBright, aSize;
       uniform float uTime, uSpeed, uAbsorb, uTurb, uScale, uRadius;
@@ -115,9 +116,11 @@ function nebulaMaterial(spin) {
       void main() {
         float d = length(gl_PointCoord - 0.5);
         float fall = 1.0 - smoothstep(0.08, 0.5, d); // 中心实、边缘化开
+        // 青花：vB 不再是「亮度」而是「墨量」——密处浓墨（uCore），疏处淡水（uGlow）
         vec3 col = mix(uGlow, uCore, clamp(vB, 0.0, 1.0));
-        float a = vB * fall * uBright * 0.55;
-        gl_FragColor = vec4(col * a, a);
+        float a = pow(vB, 0.8) * fall * uBright * 0.65; // 0.8 次幂抬中间调：淡墨区更饱满，纸上有存在感
+        gl_FragColor = vec4(col, a); // 非 premultiplied：NormalBlending 下 col·a 直接落在纸上
+        #include <colorspace_fragment> // 线性→sRGB 输出编码：色板 hex 才是所见即所得（否则全线偏深）
       }
     `,
   });
@@ -170,8 +173,10 @@ function buildNebula(mat) {
     aom[n] = 0.35 + 0.40 * Math.random();
     n++;
   }
+  const shellEnd = n;
 
-  // ①b 粒子核（v4.8）：向心聚集的粒子团，越靠心越密越亮，bloom 把它烧成热核。
+  // ①b 粒子核（v4.8）：向心聚集的粒子团，越靠心越密。
+  //     v5 青花：密度即墨量，α 叠出深墨芯（bloom 时代的「烧亮」由叠层取代）。
   //     全场无实体球——核也是粒子。绕主轴慢速翻涌，活着。
   const NUCLEUS = Math.floor((COUNT - n) * 0.22);
   const dn = new THREE.Vector3();
@@ -186,6 +191,7 @@ function buildNebula(mat) {
     aom[n] = 0.5 + 0.5 * Math.random();
     n++;
   }
+  const nucleusEnd = n;
 
   // ② 双旋臂（主角，参考图的核心构图）：绕斜轴 heroAxis 缠绕 2.1 圈的球面螺旋带 ×2
   //    （相差 π）。关键：旋转轴取竖直 Y ≠ 缠绕轴——绕自身缠绕轴转的螺旋会滑回自身
@@ -224,6 +230,7 @@ function buildNebula(mat) {
     aom[n] = 0.97 + 0.06 * Math.random(); // 全臂几乎同速：刚体扫动
     n++;
   }
+  const armsEnd = n;
 
   // ③ 暗流环（配角纹理）：11 条细环各绕自身轴流动，亮段沿环跑；整体调暗让位旋臂。
   //    环取向偏斜角（y 压缩 0.6）+ animate 的整体缓慢进动 → 背景涡流层次。
@@ -264,13 +271,24 @@ function buildNebula(mat) {
     n++;
   }
 
+  // v5 青花：NormalBlending 下缓冲序即叠加序（后写者在上）。重排分段：
+  // 暗流环（垫底纹理）→ 壳层 → 旋臂 → 粒子核（浓墨芯盖顶）——
+  // v4 加色混合可交换，顺序无所谓；v5 墨叠纸必须分层。
+  const order = [[armsEnd, COUNT], [0, shellEnd], [nucleusEnd, armsEnd], [shellEnd, nucleusEnd]];
+  const seg = (arr, stride) => {
+    const out = new arr.constructor(COUNT * stride);
+    let k = 0;
+    for (const [s, e] of order) { out.set(arr.subarray(s * stride, e * stride), k); k += (e - s) * stride; }
+    return out;
+  };
+
   const geo = new THREE.BufferGeometry();
-  geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-  geo.setAttribute("aSeed", new THREE.BufferAttribute(seed, 1));
-  geo.setAttribute("aBright", new THREE.BufferAttribute(bri, 1));
-  geo.setAttribute("aSize", new THREE.BufferAttribute(siz, 1));
-  geo.setAttribute("aAxis", new THREE.BufferAttribute(axi, 3));
-  geo.setAttribute("aOmega", new THREE.BufferAttribute(aom, 1));
+  geo.setAttribute("position", new THREE.BufferAttribute(seg(pos, 3), 3));
+  geo.setAttribute("aSeed", new THREE.BufferAttribute(seg(seed, 1), 1));
+  geo.setAttribute("aBright", new THREE.BufferAttribute(seg(bri, 1), 1));
+  geo.setAttribute("aSize", new THREE.BufferAttribute(seg(siz, 1), 1));
+  geo.setAttribute("aAxis", new THREE.BufferAttribute(seg(axi, 3), 3));
+  geo.setAttribute("aOmega", new THREE.BufferAttribute(seg(aom, 1), 1));
 
   return new THREE.Points(geo, mat);
 }
@@ -323,19 +341,12 @@ scene.add(tilt);
 const limbRing = buildLimbRing(nebulaMaterial(false)); // 无旋涡材质：光环钉死在轮廓，不被卷进涡流
 scene.add(limbRing); // 不进 tilt：光环永远正对着视线
 
-/* v4.8：外圈光晕（halo sprite）已删——环境光交给 bloom，只有粒子（用户点名） */
-
-/* ── 后期管线：bloom 让密集团簇往黑暗里渗 ── */
-const composer = new EffectComposer(renderer);
-composer.addPass(new RenderPass(scene, camera));
-const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.5, 0.6, 0.5);
-composer.addPass(bloom);
+/* v4.8：外圈光晕（halo sprite）已删——只有粒子（用户点名）。
+   v5 青花：bloom 后期管线整体删除——墨不发光，密度即深浅，渲染直出。 */
 
 function resize() {
   const w = stage.clientWidth, h = stage.clientHeight;
   renderer.setSize(w, h, false);
-  composer.setSize(w, h);
-  bloom.setSize(w, h);
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
   // gl_PointSize 单位是绘图缓冲像素：换算系数 = 缓冲高 / (2·tan(fov/2))
@@ -392,7 +403,6 @@ function animate() {
   shared.uCore.value.lerp(targetCore, f);
   shared.uGlow.value.lerp(targetGlow, f);
   shared.uSpeed.value = current.speed;
-  shared.uBright.value = current.bright;
   shared.uTurb.value = 0.3 + current.turb * 0.5;
   // 旋涡：粒子绕主轴流动（刚性自转已删，着色器逐粒子公转取代它）。
   // 用户嫌快，降 ~45%：平静 ~0.37 rad/s（17 秒一圈）；忧伤 0.30；愤怒 1.23。
@@ -406,10 +416,9 @@ function animate() {
   nebula.scale.setScalar(scale);
   limbRing.scale.setScalar(scale);
   nebula.position.y = limbRing.position.y = -current.droop * 4;
-  // 呼吸同步到 bloom：胀时更亮，缩时收暗。吸收态只微增（×1.25）——
-  // 之前 ×1.8 会在消化时糊出一大圈外包裹光壳，用户不要
-  bloom.strength = (0.30 + current.bright * 0.30) * (0.85 + 0.25 * phase) * (1 + shared.uAbsorb.value * 0.25);
-  composer.render();
+  // 呼吸同步墨量：胀时略浓、缩时略淡（v4 靠 bloom 亮度做，v5 直接调 α）
+  shared.uBright.value = current.bright * (0.88 + 0.12 * phase);
+  renderer.render(scene, camera);
 }
 animate();
 
@@ -562,6 +571,12 @@ const chatSend = document.getElementById("chat-send");
 let conversationId = Number(sessionStorage.getItem("conversation_id")) || null;
 
 canvas.addEventListener("click", () => openDrawer("chat-drawer"));
+canvas.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" || e.key === " ") {
+    e.preventDefault();
+    openDrawer("chat-drawer");
+  }
+});
 chatSend.addEventListener("click", sendChat);
 chatInput.addEventListener("keydown", (e) => e.key === "Enter" && sendChat());
 
