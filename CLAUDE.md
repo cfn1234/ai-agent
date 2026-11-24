@@ -13,7 +13,9 @@ design-system/ - 设计系统文档（futureme/MASTER.md 是唯一入库物，�
 data/ - 运行数据：真实日记、心智库、日志，绝不入库（.gitignore 已挡）
 </directory>
 <config>
-.env - LLM 密钥（不入库）
+.env - LLM 密钥（不入库；.env.example 是模板）
+requirements.txt - 本体依赖冻结清单（pip freeze）
+README.md - 对外说明：运行方式/架构/隐私边界
 tauri.conf.json 在 desktop/ 下 - 壳的窗口/打包配置，version 与 server.py 的 APP_VERSION 同步 bump
 </config>
 Laws: 版本号三处同步（server.py APP_VERSION、desktop/tauri.conf.json、desktop/Cargo.toml）；前端无构建步骤，改完即生效；智能只在 Python，壳与前端零业务逻辑；身份口径一律「镜中我/镜子」——文案禁用 主人/口粮/未来的我/三年后/喂养/喂食 系措辞，对话中的"我"= 镜中我且镜≠他本人，自我模型称 镜中画像（短称：画像），其历史称 演变日志，情绪 EMA 的释义与仪表名统一为「情绪天气」
