@@ -1,6 +1,6 @@
 [package]
 name = "futureme-desktop"
-version = "0.4.2"
+version = "0.4.3"
 description = "「镜中我」macOS 桌面壳：拉起本地 Python 本体并承载窗口"
 edition = "2021"
 

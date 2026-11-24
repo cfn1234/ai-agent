@@ -69,6 +69,7 @@ def digest(conn, client: LLMClient, entry_id: int, content: str) -> IngestResult
         emotion = "平静"
     db.insert_extraction(conn, entry_id, "emotion", emotion)
     state = _update_emotion_state(conn, emotion)
+    db.save_weather_snapshot(conn, entry_id, state)  # 天气史：此刻的混合态落档
 
     # 6. 它消化：更新自我模型（AI 是主体，写入即生效）
     import persona  # 局部导入避免循环依赖

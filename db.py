@@ -60,6 +60,14 @@ CREATE TABLE IF NOT EXISTS meta (
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL
 );
+
+-- 情绪天气史：每篇日记入库时的混合态快照（「回望」的数据源，2026-11-24 起积累）
+CREATE TABLE IF NOT EXISTS weather_snapshots (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    entry_id INTEGER REFERENCES journal_entries(id),
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%S','now','localtime')),
+    mix TEXT NOT NULL
+);
 """
 
 # 向量表用 vec0 虚拟表。向量入库前统一归一化为单位长度，
@@ -93,6 +101,30 @@ def connect() -> sqlite3.Connection:
 def get_meta(conn: sqlite3.Connection, key: str) -> Optional[str]:
     row = conn.execute("SELECT value FROM meta WHERE key = ?", (key,)).fetchone()
     return row["value"] if row else None
+
+
+# ------------------------------------------------- 情绪天气史（回望数据源）
+
+def save_weather_snapshot(conn: sqlite3.Connection, entry_id: int, mix: dict) -> None:
+    """每篇日记入库后调用：当时的混合态落一行，历史从此刻开始积累。"""
+    conn.execute(
+        "INSERT INTO weather_snapshots(entry_id, mix) VALUES(?, ?)",
+        (entry_id, json.dumps(mix, ensure_ascii=False)),
+    )
+    conn.commit()
+
+
+def get_weather_history(conn: sqlite3.Connection, limit: Optional[int] = None) -> List[dict]:
+    """按时间正序返回天气快照（最早的在前，适合画曲线）。"""
+    sql = "SELECT entry_id, created_at, mix FROM weather_snapshots ORDER BY id DESC"
+    rows = (
+        conn.execute(sql + " LIMIT ?", (limit,)).fetchall() if limit else conn.execute(sql).fetchall()
+    )
+    out = [
+        {"entry_id": r["entry_id"], "created_at": r["created_at"], "mix": json.loads(r["mix"])}
+        for r in rows
+    ]
+    return list(reversed(out))
 
 
 def set_meta(conn: sqlite3.Connection, key: str, value: str) -> None:
