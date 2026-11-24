@@ -2,7 +2,7 @@
 
 每次回应三部分拼装：系统提示（身份+自我模型）+ 素材上下文（检索 top-k）+ 会话历史。
 流式返回；回应中引用日记时注明出处日期。
-白纸期（还没写过日记）也能对话——它会诚实地说它还小。
+白纸期（还没写过日记）也能对话——它会如实说镜子还空着。
 """
 
 from datetime import datetime
@@ -23,7 +23,7 @@ def start_chat(conn, client: LLMClient) -> None:
     conversation_id = db.create_conversation(conn)
 
     current = db.get_current_persona(conn)
-    growth = f"心智 v{current['version']}" if current else "白纸期（它刚出生，还没消化过日记）"
+    growth = f"画像 v{current['version']}" if current else "白纸期（还没有日记照进来）"
     n_entries = db.count_entries(conn)
 
     print("══════════════════════════════════════════════════════════")
@@ -44,7 +44,7 @@ def start_chat(conn, client: LLMClient) -> None:
             snippets = _retrieve_snippets(conn, client, question)
             messages = _assemble(system_prompt, conn, conversation_id, snippets)
 
-            print("\n三年后的我> ", end="", flush=True)
+            print("\n镜中我> ", end="", flush=True)
             parts: List[str] = []
             try:
                 for delta in client.chat_stream(messages):
@@ -57,7 +57,7 @@ def start_chat(conn, client: LLMClient) -> None:
             db.add_message(conn, conversation_id, "assistant", "".join(parts))
     finally:
         db.close_conversation(conn, conversation_id)
-        print("\n对话已存档。他记着这次交谈。")
+        print("\n对话已存档。镜中我记着这次交谈。")
 
 
 def _retrieve_snippets(conn, client: LLMClient, question: str) -> str:

@@ -1,10 +1,16 @@
-// 「未来的我」macOS 桌面壳（M2）。
-//
-// 职责只有两件事（见 docs/PLAN.md：智能全部留在 Python，壳只做展示）：
-//   1. 拉起本地 Python 本体（.venv/bin/python server.py），退出时收掉
-//   2. 开一个窗口加载 http://127.0.0.1:8000 —— 同源直连，前端零改动
-//
-// 端口已被占用时不重复拉起（手动 dev server 或上一实例仍在），直接复用。
+// 「镜中我」macOS 桌面壳（M2）。
+/**
+ * [INPUT]: 依赖 tauri 2（窗口/事件/状态）与 libc（SIGTERM/SIGKILL）；运行时依赖项目根
+ *   的 .venv/bin/python 与 server.py（DEFAULT_PROJECT_ROOT 硬编码，FUTUREME_HOME 可覆盖）
+ * [OUTPUT]: 提供 main() —— 壳的唯一入口，无导出
+ * [POS]: desktop/ 唯一源文件；是 Python 本体的宿主而非其一部分，与 static/ 前端仅通过
+ *   http://127.0.0.1:8000 单向连接（见 docs/PLAN.md：智能全部留在 Python，壳只做展示）
+ * [PROTOCOL]: Update this header on change, then check CLAUDE.md
+ *
+ * 职责只有两件事：拉起本地 Python 本体（退出时收掉）、开窗加载 127.0.0.1:8000（同源直连，前端零改动）。
+ * 端口已被占用时不重复拉起（手动 dev server 或上一实例仍在），直接复用；
+ * 后端就绪后才亮窗（避免白屏闪烁）；SIGTERM 收尾让 uvicorn 落盘日记，3 秒不退再 SIGKILL。
+ */
 
 use std::net::TcpStream;
 use std::path::PathBuf;

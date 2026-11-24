@@ -1,4 +1,4 @@
-/* 未来的我 —— 纸上观测台 v8
+/* 镜中我 —— 纸上观测台 v8
    暖纸底 + 工程蓝图线稿 + 仪表舷窗；光球是纸上的一团青花活墨（v5：无夜池）。
    原则：细线不阴影、圆角克制、单一朱砂强调；层级靠灰度不靠字号。 */
 
@@ -117,7 +117,7 @@ body::after {
 }
 .cap.hot { color: var(--red-deep); border-color: rgba(201, 64, 26, 0.5); }
 
-/* 混合态仪表条 */
+/* 情绪天气仪表条 */
 .mix-row { display: flex; align-items: center; gap: 9px; padding: 5px 2px; }
 .mix-name { font-size: 12px; width: 2.6em; flex: none; }
 .mix-bar { flex: 1; height: 4px; background: rgba(51, 49, 43, 0.1); }
@@ -178,7 +178,7 @@ body::after {
   outline-offset: -10px;
 }
 
-/* ══ 喂食纸条 ═════════════════════════════ */
+/* ══ 落笔纸条 ═════════════════════════════ */
 
 #journal-box {
   padding: 0 26px 12px;
@@ -366,7 +366,7 @@ button.slip-close:hover { color: var(--ink); background: transparent; border: no
   border-color: rgba(201, 64, 26, 0.5);
 }
 
-/* 生长脚注：心智版本变化 */
+/* 消化脚注：画像版本变化 */
 #digest-persona {
   margin-top: 9px;
   padding-top: 9px;
@@ -471,7 +471,7 @@ button.slip-close:hover { color: var(--ink); background: transparent; border: no
 #chat-input::placeholder { color: var(--ink-faint); }
 #chat-send { padding: 8px 18px; }
 
-/* ══ 自我认知：纸质档案页（覆盖层） ═══════ */
+/* ══ 镜中画像：纸质档案页（覆盖层） ═══════ */
 
 .sheet {
   position: fixed;

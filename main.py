@@ -1,14 +1,14 @@
-"""「未来的我」M0 CLI。
+"""「镜中我」M0 CLI。
 
-它从你的日记里自己长出来：没有访谈、没有宪章、没有需要你批准的东西。
-你只管写，它消化。
+镜中我从你的日记里照出来：没有访谈、没有宪章、没有需要你批准的东西。
+你只管写，镜子只管照见。
 
 命令一览：
   python main.py journal [file]      写日记（无参数进多行输入模式）
-  python main.py chat                对话镜子（白纸期也能聊，它会说自己还小）
-  python main.py persona             看它当前的自我认知 + 成长日志
-  python main.py persona reset       抹掉它的记忆，回到白纸
-  python main.py status              它现在的状态（心智/情绪/光球混合态）
+  python main.py chat                对话镜子（白纸期也能聊，它会如实说镜子还空着）
+  python main.py persona             看当前的镜中画像 + 演变日志
+  python main.py persona reset       抹掉画像，回到白纸
+  python main.py status              镜子现在的状态（画像/情绪/情绪天气）
   python main.py stats               成功标准统计（12 周主动对话数）
 """
 
@@ -70,7 +70,7 @@ def journal_command(conn, client, file_arg=None):
     if not content.strip():
         print("空日记，未保存。")
         return
-    print("\n日记已保存，它正在消化……（抽取 + 向量化 + 更新自我认知）")
+    print("\n日记已保存，镜子正在消化……（抽取 + 向量化 + 更新画像）")
     result = journal.ingest(conn, client, content)
     _report_ingest(result)
 
@@ -109,31 +109,31 @@ def _report_ingest(result):
         if items:
             print(f"  {label}：" + "；".join(items))
     if e.get("contradictions"):
-        print(f"  矛盾：它注意到了 {len(e['contradictions'])} 处与既有记录的张力")
+        print(f"  矛盾：镜子照见了 {len(e['contradictions'])} 处与既有记录的张力")
     print(f"\n🎨 本次情绪判定：{result.emotion}")
     top = sorted(result.emotion_state.items(), key=lambda kv: -kv[1])[:3]
     mix = "，".join(f"{k} {v / sum(result.emotion_state.values()):.0%}" for k, v in top if v > 0.01)
-    print(f"   光球状态（长期混合）：{mix}")
+    print(f"   情绪天气（长期混合）：{mix}")
     if result.persona_version:
-        print(f"\n🧠 它消化了这篇日记，自我认知更新到 v{result.persona_version}")
+        print(f"\n🧠 镜子消化了这篇日记，画像更新到 v{result.persona_version}")
         print(f"   {result.persona_change}")
     else:
         print(f"\n⚠ {result.persona_change}")
     print(f"{'─' * 56}")
-    print("想跟它聊聊？python main.py chat")
+    print("想跟镜中我聊聊？python main.py chat")
 
 
 # ------------------------------------------------------------------ status
 
 def status_command(conn, client):
-    print("它的状态")
+    print("镜子的状态")
     print(f"{'─' * 56}")
     current = db.get_current_persona(conn)
     if current:
-        print(f"心智：v{current['version']}（{current['created_at']} 消化）")
+        print(f"画像：v{current['version']}（{current['created_at']} 消化）")
         print(f"  {current['change_summary'][:60]}")
     else:
-        print("心智：白纸（写下第一篇日记它就开始生长）")
+        print("画像：白纸（写下第一篇日记，第一笔就照进来）")
     n = db.count_entries(conn)
     print(f"日记：{n} 篇")
     print(f"对话：{db.count_conversations(conn)} 次")
@@ -142,16 +142,16 @@ def status_command(conn, client):
         state = db.emotion_state(conn)
         top = sorted(state.items(), key=lambda kv: -kv[1])[:3]
         mix = "，".join(f"{k} {v / sum(state.values()):.0%}" for k, v in top if v > 0.01)
-        print(f"情绪：最近一篇 → {emotion}；光球混合态 → {mix}")
+        print(f"情绪：最近一篇 → {emotion}；情绪天气 → {mix}")
     else:
-        print("情绪：还没有日记，它很平静")
-    print("\n看它的完整自我认知：python main.py persona")
+        print("情绪：还没有日记，镜面平静")
+    print("\n看完整的镜中画像：python main.py persona")
 
 
 # ------------------------------------------------------------------ stats
 
 def stats_command(conn, client):
-    print("成功标准统计（我主动找它 > 它找我）")
+    print("成功标准统计（我主动找镜子 > 镜子找我）")
     print(f"{'─' * 56}")
     rows = db.weekly_conversation_counts(conn, weeks=12)
     if not rows:

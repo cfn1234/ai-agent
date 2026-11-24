@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>未来的我</title>
+  <title>镜中我</title>
   <link rel="icon" href="data:," />
-  <link rel="stylesheet" href="/static/style.css?v=16" />
+  <link rel="stylesheet" href="/static/style.css?v=18" />
   <script type="importmap">
     {
       "imports": {
@@ -21,21 +21,21 @@
     <aside id="side">
       <div class="brand">
         <span class="pulse-dot" aria-hidden="true"></span>
-        <div class="brand-name">未来的我</div>
-        <div class="brand-sub mono">FUTURE SELF · 观测台</div>
+        <div class="brand-name">镜中我</div>
+        <div class="brand-sub mono">LOOKING-GLASS · 观测台</div>
       </div>
 
       <div class="side-section">
         <div class="side-label mono">读数 / READINGS</div>
         <div class="caps">
-          <span class="cap hot" id="cap-mind">心智 ——</span>
+          <span class="cap hot" id="cap-mind">画像 ——</span>
           <span class="cap" id="cap-entries">日记 ——</span>
           <span class="cap" id="cap-conversations">对话 ——</span>
         </div>
       </div>
 
       <div class="side-section">
-        <div class="side-label mono">混合态 / MIX</div>
+        <div class="side-label mono">情绪天气 / WEATHER</div>
         <div id="mix-list">
           <div class="mix-empty">连接中……</div>
         </div>
@@ -43,30 +43,30 @@
 
       <div class="side-fill"></div>
 
-      <button id="persona-btn" class="ghost">它的自我认知</button>
+      <button id="persona-btn" class="ghost">镜中画像</button>
     </aside>
 
-    <!-- 中：观测舱（光球舷窗）+ 喂食 -->
+    <!-- 中：观测舱（光球舷窗）+ 落笔 -->
     <main id="center">
       <div id="viewport">
         <!-- v5 青花：夜池已删——墨粒子直接站纸上，蓝图网格就是它的底 -->
         <!-- 光球舞台（id 不变：app.js 依赖） -->
         <div id="stage">
-          <canvas id="orb" tabindex="0" role="button" aria-label="和它说话"></canvas>
+          <canvas id="orb" tabindex="0" role="button" aria-label="和镜中我说话"></canvas>
         </div>
-        <div id="orb-hint">点它，和它说话</div>
+        <div id="orb-hint">点开镜子，和镜中我说话</div>
       </div>
 
-      <!-- 日记输入（喂食纸条） -->
+      <!-- 日记输入（落笔纸条） -->
       <div id="journal-box">
         <div id="journal-head">
-          <span class="side-label mono">喂食 / FEED</span>
-          <span id="journal-tip">写下的每个念头，都会长成它的一部分</span>
+          <span class="side-label mono">落笔 / WRITE</span>
+          <span id="journal-tip">写下的每个念头，都会照进这面镜子</span>
         </div>
         <textarea id="journal-input" rows="3" placeholder="写下今天的内心……"></textarea>
         <div id="journal-actions">
           <span id="digest-state" class="mono" aria-live="polite"></span>
-          <button id="journal-submit">喂给它</button>
+          <button id="journal-submit">记下</button>
         </div>
       </div>
 
@@ -93,7 +93,7 @@
     <aside id="chat-drawer" class="hidden">
       <div class="drawer-head">
         <div class="drawer-title-wrap">
-          <span class="drawer-title">三年后的我</span>
+          <span class="drawer-title">镜中我</span>
           <span class="drawer-sub mono">CHANNEL</span>
         </div>
         <button class="ghost close-btn" data-close="chat-drawer" aria-label="收起对话">
@@ -108,21 +108,21 @@
     </aside>
   </div>
 
-  <!-- 自我认知（纸质档案页，覆盖层） -->
+  <!-- 镜中画像（纸质档案页，覆盖层） -->
   <div id="persona-drawer" class="sheet hidden">
     <div class="drawer-head">
       <div class="drawer-title-wrap">
-        <span class="drawer-title">它的自我认知</span>
+        <span class="drawer-title">镜中画像</span>
         <span class="drawer-sub mono">SELF-MODEL</span>
       </div>
-      <button class="ghost close-btn" data-close="persona-drawer" aria-label="关闭自我认知">
+      <button class="ghost close-btn" data-close="persona-drawer" aria-label="关闭镜中画像">
         <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" fill="none"/></svg>
       </button>
     </div>
-    <div id="persona-content">（白纸——它还没消化过任何日记）</div>
+    <div id="persona-content">（白纸——还没有照进任何日记）</div>
     <div id="persona-history"></div>
   </div>
 
-  <script type="module" src="/static/app.js?v=31"></script>
+  <script type="module" src="/static/app.js?v=35"></script>
 </body>
 </html>

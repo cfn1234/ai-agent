@@ -4,8 +4,8 @@
 
 端点：
   GET  /                前端单页
-  GET  /api/status      它的状态（心智版本/日记数/对话数/情绪混合态）
-  GET  /api/persona     自我模型全文 + 成长日志
+  GET  /api/status      镜子的状态（画像版本/日记数/对话数/情绪天气）
+  GET  /api/persona     镜中画像全文 + 演变日志
   POST /api/journal     写日记（秒回：只存原文，消化转后台任务）
   GET  /api/journal/{id}/digest 轮询该日记的消化结果（done/failed/digesting）
   POST /api/chat        对话（SSE 流式返回）
@@ -28,7 +28,7 @@ import journal
 import persona
 from llm import LLMClient, LLMError
 
-app = FastAPI(title="未来的我")
+app = FastAPI(title="镜中我")
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
@@ -43,7 +43,7 @@ def index():
     return FileResponse(STATIC_DIR / "index.html")
 
 
-APP_VERSION = "0.3.0"  # 每次改完代码 bump 这里；状态栏可见，确认更新已生效
+APP_VERSION = "0.4.2"  # 每次改完代码 bump 这里；状态栏可见，确认更新已生效
 
 
 def _status_payload(conn) -> dict:

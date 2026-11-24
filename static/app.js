@@ -1,4 +1,4 @@
-/* 未来的我 —— 前端
+/* 镜中我 —— 前端
    原则（见方案）：情绪判定在后端，前端只拿枚举查这张表渲染；
    图形与智能彻底解耦，这个文件坏掉也不惊动大脑。
 
@@ -24,9 +24,9 @@ const EMOTIONS = {
   "平静": { core: "#092157", glow: "#95B3D4", speed: 0.45, breathe: 0.024, turb: 0.35, tight: 0.75, droop: 0.00, bright: 1.00 }, // 青花钴蓝（本店的底色）
   "喜悦": { core: "#6B3A0C", glow: "#CEAA64", speed: 1.90, breathe: 0.060, turb: 0.75, tight: 0.95, droop: 0.00, bright: 1.10 }, // 赭金墨
   "期待": { core: "#12502E", glow: "#8DC0A3", speed: 1.10, breathe: 0.046, turb: 0.55, tight: 0.85, droop: 0.00, bright: 1.05 }, // 青翠墨
-  "坚定": { core: "#0F2E52", glow: "#6B90B7", speed: 0.85, breathe: 0.016, turb: 0.18, tight: 0.30, droop: 0.00, bright: 1.05 }, // 钢青，饱和深蓝，与忧伤拉开
-  "困惑": { core: "#251F3B", glow: "#A49ABC", speed: 0.95, breathe: 0.028, turb: 0.95, tight: 0.95, droop: 0.00, bright: 0.85 }, // 烟紫墨
-  "忧伤": { core: "#263A55", glow: "#92A1B3", speed: 0.28, breathe: 0.013, turb: 0.28, tight: 0.85, droop: 0.75, bright: 0.55 }, // 黛蓝，灰调浅一档，微沉+淡水化（bright 低=褪成水痕）
+  "坚定": { core: "#0E2A55", glow: "#4E74BE", speed: 0.85, breathe: 0.016, turb: 0.18, tight: 0.30, droop: 0.00, bright: 1.05 }, // 钢青，饱和深蓝，与忧伤拉开
+  "困惑": { core: "#2B2244", glow: "#9A7FC0", speed: 0.95, breathe: 0.028, turb: 0.95, tight: 0.95, droop: 0.00, bright: 0.85 }, // 烟紫墨
+  "忧伤": { core: "#233733", glow: "#6F948A", speed: 0.28, breathe: 0.013, turb: 0.28, tight: 0.85, droop: 0.75, bright: 0.55 }, // 青瓷灰（2026-11-23 七色裁决：忧伤离开蓝轴，转青瓷灰绿）
   "愤怒": { core: "#8C1F0C", glow: "#D49580", speed: 2.50, breathe: 0.080, turb: 1.75, tight: 1.05, droop: 0.00, bright: 1.20 }, // 朱砂墨（呼应界面印章语言）
 };
 const DEFAULT_EMOTION = "平静";
@@ -118,7 +118,7 @@ function nebulaMaterial(spin) {
         float fall = 1.0 - smoothstep(0.08, 0.5, d); // 中心实、边缘化开
         // 青花：vB 不再是「亮度」而是「墨量」——密处浓墨（uCore），疏处淡水（uGlow）
         vec3 col = mix(uGlow, uCore, clamp(vB, 0.0, 1.0));
-        float a = pow(vB, 0.8) * fall * uBright * 0.65; // 0.8 次幂抬中间调：淡墨区更饱满，纸上有存在感
+        float a = pow(vB, 0.62) * fall * uBright * 0.78; // 0.62 次幂抬中间调（七色裁决：显色跃升，中间调较 0.8 版 +49%）
         gl_FragColor = vec4(col, a); // 非 premultiplied：NormalBlending 下 col·a 直接落在纸上
         #include <colorspace_fragment> // 线性→sRGB 输出编码：色板 hex 才是所见即所得（否则全线偏深）
       }
@@ -367,17 +367,19 @@ let targetGlow = shared.uGlow.value.clone();
 for (const k of PARAM_KEYS) current[k] = target[k] = EMOTIONS[DEFAULT_EMOTION][k];
 
 function setEmotionMix(mix) {
-  // mix: {情绪: 权重}。加权混合参数与颜色——「向近期趋势缓慢混合」的视觉呈现
+  // mix: {情绪: 权重}。仪表读完整混合；光球说主导天气——
+  // 目标 = 加权平均 与 首位情绪 按 45:55 混合（蓝系家族色相太近，纯加权会把色相锁死在蓝）
   const entries = Object.entries(mix).filter(([name]) => EMOTIONS[name]);
   if (!entries.length) return;
-  const total = entries.reduce((s, [, w]) => s + w, 0);
+  const ranked = entries.slice().sort((a, b) => b[1] - a[1]).slice(0, 2); // 前二渲染：仪表读全混合，球只说前二
+  const tot2 = ranked.reduce((s, [, w]) => s + w, 0);
   const coreC = new THREE.Color(0, 0, 0);
   const glowC = new THREE.Color(0, 0, 0);
   const tmp = new THREE.Color();
   for (const k of PARAM_KEYS) target[k] = 0;
-  for (const [name, w] of entries) {
+  for (const [name, w] of ranked) {
     const p = EMOTIONS[name];
-    const t = w / total;
+    const t = w / tot2;
     for (const k of PARAM_KEYS) target[k] += p[k] * t;
     coreC.add(tmp.set(p.core).multiplyScalar(t));
     glowC.add(tmp.set(p.glow).multiplyScalar(t));
@@ -460,12 +462,12 @@ async function refreshStatus() {
   try {
     const s = await api("/api/status");
     lastPersonaVersion = s.persona.version || 0;
-    document.title = `未来的我 v${s.app_version}`; // 窗口标题栏常驻版本号
+    document.title = `镜中我 v${s.app_version}`; // 窗口标题栏常驻版本号
     setEmotionMix(s.mix);
     const mixStr = Object.entries(s.mix).slice(0, 2)
       .map(([k, v]) => `${k} ${Math.round(v * 100)}%`).join(" / ") || "平静";
-    const mind = s.persona.version ? `心智 v${s.persona.version}` : "白纸";
-    statusText.textContent = `${mind} · 日记 ${s.entries} 篇 · 对话 ${s.conversations} 次 · 光球：${mixStr} · v${s.app_version}`;
+    const mind = s.persona.version ? `画像 v${s.persona.version}` : "白纸";
+    statusText.textContent = `${mind} · 日记 ${s.entries} 篇 · 对话 ${s.conversations} 次 · 情绪天气：${mixStr} · v${s.app_version}`;
     // 观测台仪表（v7 壳的可选节点，缺失时静默跳过，旧页面缓存也不报错）
     const put = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
     put("cap-mind", mind);
@@ -511,7 +513,7 @@ async function submitJournal() {
   digestState.classList.add("busy");
   const t0 = Date.now();
   const tick = setInterval(() => {
-    digestState.textContent = `它正在消化……${Math.round((Date.now() - t0) / 1000)}s`;
+    digestState.textContent = `镜子正在消化……${Math.round((Date.now() - t0) / 1000)}s`;
   }, 1000);
   absorb(true); // 文字被吸入球体
   let entryId = null;
@@ -555,10 +557,10 @@ function showDigest(r) {
   const lines = [];
   const add = (k, arr) => { if (arr?.length) lines.push(`<div><span class="k">${k}</span>${arr.join("；")}</div>`); };
   add("愿望", r.wishes); add("状态", r.facts); add("价值", r.values);
-  if (r.contradictions) lines.push(`<div class="warn"><span class="k">张力</span>它注意到了 ${r.contradictions} 处与既有记录的矛盾</div>`);
+  if (r.contradictions) lines.push(`<div class="warn"><span class="k">张力</span>镜子照见了 ${r.contradictions} 处与既有记录的矛盾</div>`);
   document.getElementById("digest-lines").innerHTML = lines.join("");
   document.getElementById("digest-persona").textContent =
-    r.persona_version ? `自我认知 → v${r.persona_version}：${r.persona_change}` : r.persona_change;
+    r.persona_version ? `镜中画像 → v${r.persona_version}：${r.persona_change}` : r.persona_change;
   digestCard.classList.remove("hidden");
 }
 
@@ -649,7 +651,7 @@ async function sendChat() {
   }
 }
 
-/* ══════════════════════ 自我认知 ══════════════════════ */
+/* ══════════════════════ 镜中画像 ══════════════════════ */
 
 document.getElementById("persona-btn").addEventListener("click", async () => {
   openDrawer("persona-drawer");
@@ -663,11 +665,11 @@ document.getElementById("persona-btn").addEventListener("click", async () => {
         .split("\n")
         .map((line) => line.startsWith("## ") ? `<h2>${line.slice(3)}</h2>` : line)
         .join("\n");
-      historyEl.innerHTML = "<b>成长日志</b><br>" + r.history
+      historyEl.innerHTML = "<b>演变日志</b><br>" + r.history
         .map((h) => `v${h.version} · ${h.created_at} · ${h.change_summary}`)
         .join("<br>");
     } else {
-      contentEl.textContent = "（白纸——它还没消化过任何日记。写下第一篇，它就开始生长。）";
+      contentEl.textContent = "（白纸——还没有照进任何日记。写下第一篇，第一笔就照进来。）";
       historyEl.textContent = "";
     }
   } catch (e) {
