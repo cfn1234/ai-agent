@@ -475,15 +475,37 @@ async function refreshStatus() {
     put("cap-conversations", `对话 ${s.conversations}`);
     const mixList = document.getElementById("mix-list");
     if (mixList) {
+      // 差量更新（动效 #3）：不重建 DOM，存量行的 width transition 才有「前值」，换季才会流动
       const rows = Object.entries(s.mix).filter(([n]) => EMOTIONS[n]).sort((a, b) => b[1] - a[1]).slice(0, 4);
-      mixList.innerHTML = rows.length
-        ? rows.map(([name, w], i) => `
-            <div class="mix-row${i === 0 ? " top" : ""}">
-              <span class="mix-name">${name}</span>
-              <span class="mix-bar"><i style="width:${Math.round(w * 100)}%"></i></span>
-              <span class="mix-val">${Math.round(w * 100)}%</span>
-            </div>`).join("")
-        : '<div class="mix-empty">平静</div>';
+      if (!rows.length) {
+        mixList.innerHTML = '<div class="mix-empty">平静</div>';
+      } else {
+        mixList.querySelector(".mix-empty")?.remove();
+        const seen = new Set();
+        for (const [name, w] of rows) {
+          seen.add(name);
+          const pct = `${Math.round(w * 100)}%`;
+          let row = mixList.querySelector(`.mix-row[data-emotion="${name}"]`);
+          if (!row) {
+            row = document.createElement("div");
+            row.className = "mix-row";
+            row.dataset.emotion = name;
+            row.innerHTML = `<span class="mix-name">${name}</span><span class="mix-bar"><i></i></span><span class="mix-val"></span>`;
+            row.querySelector("i").style.width = pct; // 新行直接到位（E-Ink），不播进入动画
+            mixList.appendChild(row);
+          } else {
+            row.querySelector("i").style.width = pct; // 存量行：改宽度 → transition 生效
+          }
+          row.querySelector(".mix-val").textContent = pct;
+          row.classList.toggle("top", name === rows[0][0]);
+        }
+        for (const el of [...mixList.querySelectorAll(".mix-row")]) {
+          if (!seen.has(el.dataset.emotion)) el.remove();
+        }
+        for (const [name] of rows) { // 移动既有节点重排（不重建，transition 不断）
+          mixList.appendChild(mixList.querySelector(`.mix-row[data-emotion="${name}"]`));
+        }
+      }
     }
   } catch (e) {
     statusText.textContent = `连接失败：${e.message}`;
@@ -552,7 +574,11 @@ async function submitJournal() {
 function showDigest(r) {
   digestState.classList.remove("busy");
   digestState.textContent = "";
-  document.getElementById("digest-emotion").textContent = r.emotion; // 朱砂印章只盖情绪本身
+  const stamp = document.getElementById("digest-emotion"); // 朱砂印章只盖情绪本身
+  stamp.textContent = r.emotion;
+  stamp.classList.remove("stamp-in");
+  void stamp.offsetWidth; // reflow：让盖印动画每次消化都重放（动效 #1）
+  stamp.classList.add("stamp-in");
   document.getElementById("digest-meta").textContent = `日记 #${r.entry_id} · ${r.word_count} 字`;
   const lines = [];
   const add = (k, arr) => { if (arr?.length) lines.push(`<div><span class="k">${k}</span>${arr.join("；")}</div>`); };
